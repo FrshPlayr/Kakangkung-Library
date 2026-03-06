@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kakangkung.Hub</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --danger: #e74c3c;
+            --success: #27ae60;
+            --warning: #f1c40f;
+            --light: #f4f7f6;
+            --white: #ffffff;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--light); color: #333; }
+        
+        nav { 
+            background: var(--primary); color: white; padding: 1rem 5%; 
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .container { padding: 20px 5%; max-width: 1200px; margin: auto; }
+
+        /* Dashboard Statistik */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px; margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white; padding: 15px; border-radius: 10px;
+            text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-bottom: 4px solid var(--secondary);
+        }
+        .stat-card h4 { margin: 0; color: #7f8c8d; font-size: 0.8rem; text-transform: uppercase; }
+        .stat-card p { margin: 5px 0 0; font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+
+        /* Search & Filter Section */
+        .controls {
+            margin-bottom: 25px; display: flex; gap: 10px; flex-wrap: wrap;
+            background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .controls input, .controls select { padding: 10px 15px; border: 1px solid #ddd; border-radius: 20px; outline: none; }
+        #search-input { flex: 2; min-width: 200px; }
+        #filter-category, #sort-year { flex: 1; cursor: pointer; }
+
+        /* Book Cards */
+        .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+        .book-card { 
+            background: var(--white); padding: 12px; border-radius: 12px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; transition: 0.3s;
+        }
+        .book-card:hover { transform: translateY(-5px); }
+        .book-card img { width: 100%; height: 260px; object-fit: cover; border-radius: 8px; cursor: pointer; }
+        .book-card h3 { font-size: 1rem; margin: 10px 0 5px; color: var(--primary); height: 1.2em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .book-card .year-label { font-size: 0.85rem; color: #7f8c8d; margin-bottom: 10px; display: block; }
+
+        /* Badges */
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 15px; font-size: 0.65rem; font-weight: bold; text-transform: uppercase; margin-bottom: 8px; }
+        .badge-novel { background: #d5e8fb; color: #2980b9; }
+        .badge-komik { background: #ffeaa7; color: #d35400; }
+        .badge-edukasi { background: #dbf3e1; color: #27ae60; }
+
+        /* Form & Buttons */
+        .form-card { background: white; padding: 25px; border-radius: 12px; max-width: 600px; margin: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9rem; }
+        input, textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        
+        .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn-add { background: var(--success); color: white; }
+        .btn-edit { background: var(--secondary); color: white; font-size: 0.8rem; flex: 1; }
+        .btn-delete { background: var(--danger); color: white; font-size: 0.8rem; flex: 1; }
+        .btn-back { background: #95a5a6; color: white; width: 100%; margin-top: 10px; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h2 style="margin:0; cursor:pointer;" onclick="showPage('page-list')">📚 Kakangkung Library</h2>
+    <button class="btn btn-add" onclick="openCreateForm()">+ Tambah Buku</button>
+</nav>
+
+<div class="container">
+    
+    <div id="page-list">
+        <div class="stats-grid" id="stats-container">
+            </div>
+
+        <div class="controls">
+            <input type="text" id="search-input" placeholder="Cari judul..." onkeyup="filterAndSort()">
+            <select id="filter-category" onchange="filterAndSort()">
+                <option value="Semua">Semua Kategori</option>
+                <option value="Novel">Novel</option>
+                <option value="Komik">Komik</option>
+                <option value="Edukasi">Edukasi</option>
+            </select>
+            <select id="sort-year" onchange="filterAndSort()">
+                <option value="newest">Tahun: Terbaru</option>
+                <option value="oldest">Tahun: Terlama</option>
+            </select>
+        </div>
+        
+        <div id="empty-msg" class="hidden" style="text-align:center; padding:50px; color: #95a5a6;">Data tidak ditemukan...</div>
+        <div class="book-grid" id="book-container"></div>
+    </div>
+
+    <div id="page-form" class="hidden">
+        <div class="form-card">
+            <h2 id="form-title" style="margin-top:0">Kelola Buku</h2>
+            <div class="form-group">
+                <label>Judul Buku</label>
+                <input type="text" id="title" placeholder="Judul buku">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1">
+                    <label>Kategori</label>
+                    <select id="category">
+                        <option value="Novel">Novel</option>
+                        <option value="Komik">Komik</option>
+                        <option value="Edukasi">Edukasi</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex:1">
+                    <label>Tahun Terbit</label>
+                    <input type="number" id="year" placeholder="Contoh: 2024">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>URL Sampul</label>
+                <input type="text" id="cover" placeholder="https://link-gambar.com/cover.jpg">
+            </div>
+            <div class="form-group">
+                <label>Isi Buku</label>
+                <textarea id="content" rows="6" placeholder="Tulis isi buku..."></textarea>
+            </div>
+            <input type="hidden" id="edit-id">
+            <button class="btn btn-add" style="width: 100%" onclick="saveBook()">Simpan ke Perpustakaan</button>
+            <button class="btn btn-back" onclick="showPage('page-list')">Batal</button>
+        </div>
+    </div>
+
+    <div id="page-preview" class="hidden">
+        <div style="background:white; padding:30px; border-radius:12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+            <div style="display:flex; gap:10px; align-items:center;">
+                <span id="view-badge" class="badge">Kategori</span>
+                <span id="view-year" style="font-size:0.9rem; color:#7f8c8d;">2024</span>
+            </div>
+            <h1 id="view-title" style="margin:10px 0; color:var(--primary)">Judul</h1>
+            <hr style="opacity:0.1">
+            <div id="view-content" style="white-space: pre-wrap; line-height:1.7; color:#444;"></div>
+            <button class="btn btn-back" onclick="showPage('page-list')">← Tutup Buku</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let books = JSON.parse(localStorage.getItem('libDataFinal')) || [
+        { id: 1, title: 'Kakangkung Tragedy', category: 'Edukasi', year: 2018, cover: 'data:image/jpeg;base64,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', content: 'Mempelajari sejerah tragedinya kakangkung' }
+    ];
+
+    function updateStats() {
+        const stats = {
+            Total: books.length,
+            Novel: books.filter(b => b.category === 'Novel').length,
+            Komik: books.filter(b => b.category === 'Komik').length,
+            Edukasi: books.filter(b => b.category === 'Edukasi').length
+        };
+        
+        const container = document.getElementById('stats-container');
+        container.innerHTML = Object.entries(stats).map(([label, val]) => `
+            <div class="stat-card">
+                <h4>${label}</h4>
+                <p>${val}</p>
+            </div>
+        `).join('');
+    }
+
+    function showPage(pageId) {
+        document.querySelectorAll('.container > div').forEach(d => d.classList.add('hidden'));
+        document.getElementById(pageId).classList.remove('hidden');
+        if(pageId === 'page-list') { updateStats(); filterAndSort(); }
+    }
+
+    function filterAndSort() {
+        const query = document.getElementById('search-input').value.toLowerCase();
+        const cat = document.getElementById('filter-category').value;
+        const sort = document.getElementById('sort-year').value;
+        
+        let filtered = books.filter(b => {
+            const matchSearch = b.title.toLowerCase().includes(query);
+            const matchCat = (cat === 'Semua' || b.category === cat);
+            return matchSearch && matchCat;
+        });
+
+        filtered.sort((a, b) => sort === 'newest' ? b.year - a.year : a.year - b.year);
+        renderBooks(filtered);
+    }
+
+    function renderBooks(data) {
+        const container = document.getElementById('book-container');
+        container.innerHTML = '';
+        document.getElementById('empty-msg').classList.toggle('hidden', data.length > 0);
+
+        data.forEach(book => {
+            container.innerHTML += `
+                <div class="book-card">
+                    <span class="badge badge-${book.category.toLowerCase()}">${book.category}</span>
+                    <img src="${book.cover}" onclick="previewBook(${book.id})">
+                    <h3>${book.title}</h3>
+                    <span class="year-label">Tahun Terbit: <b>${book.year}</b></span>
+                    <div style="display:flex; gap:5px;">
+                        <button class="btn btn-edit" onclick="editBook(${book.id})">Edit</button>
+                        <button class="btn btn-delete" onclick="deleteBook(${book.id})">Hapus</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function saveBook() {
+        const id = document.getElementById('edit-id').value;
+        const bookData = {
+            id: id ? parseInt(id) : Date.now(),
+            title: document.getElementById('title').value,
+            category: document.getElementById('category').value,
+            year: parseInt(document.getElementById('year').value) || 2024,
+            cover: document.getElementById('cover').value || 'https://via.placeholder.com/200x300',
+            content: document.getElementById('content').value
+        };
+
+        if(!bookData.title || !bookData.content) return alert('Lengkapi judul dan isi!');
+
+        if(id) {
+            const idx = books.findIndex(b => b.id == id);
+            books[idx] = bookData;
+        } else {
+            books.push(bookData);
+        }
+
+        localStorage.setItem('libDataFinal', JSON.stringify(books));
+        showPage('page-list');
+    }
+
+    function editBook(id) {
+        const b = books.find(x => x.id == id);
+        document.getElementById('edit-id').value = b.id;
+        document.getElementById('title').value = b.title;
+        document.getElementById('category').value = b.category;
+        document.getElementById('year').value = b.year;
+        document.getElementById('cover').value = b.cover;
+        document.getElementById('content').value = b.content;
+        showPage('page-form');
+    }
+
+    function deleteBook(id) {
+        if(confirm('Hapus buku?')) {
+            books = books.filter(b => b.id != id);
+            localStorage.setItem('libDataFinal', JSON.stringify(books));
+            updateStats();
+            filterAndSort();
+        }
+    }
+
+    function previewBook(id) {
+        const b = books.find(x => x.id == id);
+        document.getElementById('view-badge').innerText = b.category;
+        document.getElementById('view-badge').className = `badge badge-${b.category.toLowerCase()}`;
+        document.getElementById('view-year').innerText = `Terbit: ${b.year}`;
+        document.getElementById('view-title').innerText = b.title;
+        document.getElementById('view-content').innerText = b.content;
+        showPage('page-preview');
+    }
+
+    function openCreateForm() {
+        document.getElementById('edit-id').value = '';
+        document.getElementById('title').value = '';
+        document.getElementById('year').value = '';
+        document.getElementById('cover').value = '';
+        document.getElementById('content').value = '';
+        showPage('page-form');
+    }
+
+    // Start
+    showPage('page-list');
+</script>
+</body>
+</html>
